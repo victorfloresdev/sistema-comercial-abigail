@@ -1,31 +1,50 @@
 package com.comercialabigail.modelo;
 
 import com.comercialabigail.dto.ProductoDTO;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
 
 /**
- * Clase de Entidad del Dominio (Modelo en el patrón MVC).
- * Encapsula los atributos de negocio y la lógica operativa para el cálculo
- * de tarifas minoristas y mayoristas según el volumen de compra en Comercial Abigail.
+ * Entidad de Dominio (Modelo MVC + Entidad Hibernate) para los productos del catálogo.
+ * Conserva la regla de negocio crítica de tarifas por volumen (RF05).
  */
+@Entity
+@Table(name = "producto")
 public class Producto {
 
+    @Id
+    @Column(name = "codigo_producto", nullable = false, length = 15)
     private String codigoProducto;
-    private String rucProveedor;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "ruc_proveedor", nullable = false)
+    private Proveedor proveedor;
+
+    @Column(name = "nombre", nullable = false, length = 120)
     private String nombre;
+
+    @Column(name = "categoria", nullable = false, length = 50)
     private String categoria;
-    private double costoBase;
-    private double precioMenor;
-    private double precioMayor;
+
+    @Column(name = "costo_base", nullable = false, precision = 10, scale = 2)
+    private BigDecimal costoBase;
+
+    @Column(name = "precio_menor", nullable = false, precision = 10, scale = 2)
+    private BigDecimal precioMenor;
+
+    @Column(name = "precio_mayor", nullable = false, precision = 10, scale = 2)
+    private BigDecimal precioMayor;
+
+    @Column(name = "imagen_url", length = 255)
     private String imagenUrl;
 
     public Producto() {
     }
 
-    public Producto(String codigoProducto, String rucProveedor, String nombre,
-                    String categoria, double costoBase, double precioMenor,
-                    double precioMayor, String imagenUrl) {
+    public Producto(String codigoProducto, Proveedor proveedor, String nombre, String categoria,
+                    BigDecimal costoBase, BigDecimal precioMenor, BigDecimal precioMayor, String imagenUrl) {
         this.codigoProducto = codigoProducto;
-        this.rucProveedor = rucProveedor;
+        this.proveedor = proveedor;
         this.nombre = nombre;
         this.categoria = categoria;
         this.costoBase = costoBase;
@@ -35,57 +54,33 @@ public class Producto {
     }
 
     /**
-     * Construye un modelo a partir de un DTO recibido de la persistencia.
-     * @param dto Objeto DTO.
-     */
-    public Producto(ProductoDTO dto) {
-        if (dto != null) {
-            this.codigoProducto = dto.getCodigoProducto();
-            this.rucProveedor = dto.getRucProveedor();
-            this.nombre = dto.getNombre();
-            this.categoria = dto.getCategoria();
-            this.costoBase = dto.getCostoBase();
-            this.precioMenor = dto.getPrecioMenor();
-            this.precioMayor = dto.getPrecioMayor();
-            this.imagenUrl = dto.getImagenUrl();
-        }
-    }
-
-    /**
-     * Convierte el modelo de dominio en un DTO para transporte o persistencia.
-     * @return ProductoDTO correspondiente.
-     */
-    public ProductoDTO toDTO() {
-        return new ProductoDTO(codigoProducto, rucProveedor, nombre, categoria,
-                costoBase, precioMenor, precioMayor, imagenUrl);
-    }
-
-    /**
      * Regla de Negocio Crítica (RF05):
-     * Si la cantidad es menor a una docena (1 a 11 unidades), aplica precio minorista.
-     * Si la cantidad es igual o mayor a una docena (12 a más unidades), aplica tarifa mayorista.
-     *
-     * @param cantidad Cantidad solicitada por el cliente.
-     * @return Precio unitario aplicable.
+     * Minorista (< 12 unidades) frente a Mayorista (>= 12 unidades).
      */
     public double obtenerPrecioPorVolumen(int cantidad) {
         if (cantidad >= 12) {
-            return this.precioMayor;
+            return precioMayor != null ? precioMayor.doubleValue() : 0.0;
         }
-        return this.precioMenor;
+        return precioMenor != null ? precioMenor.doubleValue() : 0.0;
     }
 
-    /**
-     * Calcula el subtotal multiplicando la cantidad por la tarifa correspondiente.
-     *
-     * @param cantidad Cantidad solicitada.
-     * @return Subtotal monetario calculado.
-     */
     public double calcularSubtotal(int cantidad) {
         return obtenerPrecioPorVolumen(cantidad) * cantidad;
     }
 
-    // Getters y Setters
+    public ProductoDTO toDTO() {
+        return new ProductoDTO(
+                codigoProducto,
+                proveedor != null ? proveedor.getRucProveedor() : null,
+                nombre,
+                categoria,
+                costoBase != null ? costoBase.doubleValue() : 0.0,
+                precioMenor != null ? precioMenor.doubleValue() : 0.0,
+                precioMayor != null ? precioMayor.doubleValue() : 0.0,
+                imagenUrl
+        );
+    }
+
     public String getCodigoProducto() {
         return codigoProducto;
     }
@@ -94,12 +89,12 @@ public class Producto {
         this.codigoProducto = codigoProducto;
     }
 
-    public String getRucProveedor() {
-        return rucProveedor;
+    public Proveedor getProveedor() {
+        return proveedor;
     }
 
-    public void setRucProveedor(String rucProveedor) {
-        this.rucProveedor = rucProveedor;
+    public void setProveedor(Proveedor proveedor) {
+        this.proveedor = proveedor;
     }
 
     public String getNombre() {
@@ -118,27 +113,27 @@ public class Producto {
         this.categoria = categoria;
     }
 
-    public double getCostoBase() {
+    public BigDecimal getCostoBase() {
         return costoBase;
     }
 
-    public void setCostoBase(double costoBase) {
+    public void setCostoBase(BigDecimal costoBase) {
         this.costoBase = costoBase;
     }
 
-    public double getPrecioMenor() {
+    public BigDecimal getPrecioMenor() {
         return precioMenor;
     }
 
-    public void setPrecioMenor(double precioMenor) {
+    public void setPrecioMenor(BigDecimal precioMenor) {
         this.precioMenor = precioMenor;
     }
 
-    public double getPrecioMayor() {
+    public BigDecimal getPrecioMayor() {
         return precioMayor;
     }
 
-    public void setPrecioMayor(double precioMayor) {
+    public void setPrecioMayor(BigDecimal precioMayor) {
         this.precioMayor = precioMayor;
     }
 
