@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Acceso Denegado')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container py-5">
+    <div class="alert alert-danger alert-danger-strict p-4">
+        <h4>Acceso Restringido</h4>
+        <p class="mb-3">Su perfil de usuario no cuenta con permisos para acceder a este módulo.</p>
+        <a th:href="@{/menu}" class="btn btn-primary btn-sm">Volver al Menú Principal</a>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

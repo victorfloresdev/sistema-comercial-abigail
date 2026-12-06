@@ -1,127 +1,92 @@
 package com.comercialabigail.controlador;
 
-import com.comercialabigail.dao.ProductoDAOImpl;
 import com.comercialabigail.dto.ProductoDTO;
-import com.comercialabigail.interfaces.ProductoDAO;
-import com.comercialabigail.modelo.Producto;
+import com.comercialabigail.modelo.Usuario;
+import com.comercialabigail.servicio.AuthService;
 import com.comercialabigail.servicio.ProductoService;
-import com.comercialabigail.vista.ProductoView;
+import com.comercialabigail.servicio.ProveedorService;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.sql.SQLException;
-import java.util.List;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 
 /**
- * Controlador de la arquitectura MVC y Clase Cliente del Patrón DAO.
- * Recibe eventos y solicitudes del usuario, interactúa con la capa de
- * servicio/DAO sin exponer sentencias SQL, y prepara los datos para la Vista.
+ * Controlador Web MVC para registro y catalogación de mercadería (CU03, RF02, RF03).
  */
+@Controller
+@RequestMapping("/productos")
 public class ProductoController {
 
-    // Dependencia hacia la interfaz DAO (Clase Cliente del patrón DAO)
-    private final ProductoDAO productoDAO;
-
-    // Dependencia hacia la capa de Servicio
     private final ProductoService productoService;
+    private final ProveedorService proveedorService;
+    private final AuthService authService;
 
-    // Dependencia hacia la Vista (Patrón MVC)
-    private final ProductoView vista;
+    @Value("${app.upload.dir:uploads/productos}")
+    private String uploadDir;
 
-    public ProductoController() {
-        this.productoDAO = new ProductoDAOImpl();
-        this.productoService = new ProductoService(this.productoDAO);
-        this.vista = new ProductoView();
-    }
-
-    public ProductoController(ProductoDAO productoDAO, ProductoService productoService, ProductoView vista) {
-        this.productoDAO = productoDAO;
+    public ProductoController(ProductoService productoService, ProveedorService proveedorService, AuthService authService) {
         this.productoService = productoService;
-        this.vista = vista;
+        this.proveedorService = proveedorService;
+        this.authService = authService;
     }
 
-    /**
-     * Registra un nuevo producto en el catálogo persistido en PostgreSQL.
-     * Demuestra el uso del DAO (método create).
-     */
-    public void registrarProducto(ProductoDTO dto) {
+    @GetMapping
+    public String listarCatalogo(Model model) {
+        model.addAttribute("productos", productoService.listarCatalogo());
+        model.addAttribute("proveedores", proveedorService.listarActivos());
+        model.addAttribute("nuevoProducto", new ProductoDTO());
+        return "productos/catalogo";
+    }
+
+    @PostMapping("/guardar")
+    public String registrarMercaderia(@ModelAttribute ProductoDTO producto,
+                                      @RequestParam(defaultValue = "0") int stockInicial,
+                                      @RequestParam(defaultValue = "30") int stockMinimo,
+                                      @RequestParam(defaultValue = "Almacén General") String ubicacionAlmacen,
+                                      @RequestParam(required = false) MultipartFile imagenArchivo,
+                                      Authentication auth,
+                                      RedirectAttributes ra) {
         try {
-            productoService.registrarProducto(dto);
-            vista.mostrarMensajeExito("Producto registrado correctamente en PostgreSQL: "
-                    + dto.getCodigoProducto() + " - " + dto.getNombre());
+            if (imagenArchivo != null && !imagenArchivo.isEmpty()) {
+                String rutaPublica = guardarImagenLocal(producto.getCodigoProducto(), imagenArchivo);
+                producto.setImagenUrl(rutaPublica);
+            }
+            Usuario usuario = authService.obtenerPorUsername(auth.getName());
+            productoService.registrarMercaderia(producto, stockInicial, stockMinimo, ubicacionAlmacen, usuario.getIdUsuario());
+            ra.addFlashAttribute("successMsg", "Mercadería catalogada correctamente: " + producto.getNombre());
+        } catch (IllegalArgumentException | IOException e) {
+            ra.addFlashAttribute("errorMsg", e.getMessage());
+        }
+        return "redirect:/productos";
+    }
+
+    @PostMapping("/actualizar")
+    public String actualizarProducto(@ModelAttribute ProductoDTO producto, RedirectAttributes ra) {
+        try {
+            productoService.actualizarProducto(producto);
+            ra.addFlashAttribute("successMsg", "Producto actualizado correctamente.");
         } catch (IllegalArgumentException e) {
-            vista.mostrarMensajeError("Validación de negocio fallida: " + e.getMessage());
-        } catch (SQLException e) {
-            vista.mostrarMensajeError("Error de acceso a datos (DAO create): " + e.getMessage());
+            ra.addFlashAttribute("errorMsg", e.getMessage());
         }
+        return "redirect:/productos";
     }
 
-    /**
-     * Consulta un producto y cotiza el subtotal aplicando la regla de volumen
-     * de Comercial Abigail (tarifa minorista < 12 unidades; mayorista >= 12 unidades).
-     */
-    public void consultarYCotizar(String codigo, int cantidad) {
-        try {
-            // El cliente DAO consulta el objeto DTO mediante la interfaz
-            ProductoDTO dto = productoDAO.read(codigo);
-            if (dto == null) {
-                vista.mostrarMensajeError("No se encontró el producto con código: " + codigo);
-                return;
-            }
-
-            // Construcción del Modelo para aplicar lógica de dominio (MVC)
-            Producto modelo = new Producto(dto);
-            double precioAplicado = modelo.obtenerPrecioPorVolumen(cantidad);
-            double subtotal = modelo.calcularSubtotal(cantidad);
-
-            // Envío a la Vista para renderizado
-            vista.mostrarFichaProducto(dto, cantidad, precioAplicado, subtotal);
-
-        } catch (SQLException e) {
-            vista.mostrarMensajeError("Error al consultar producto en DAO (read): " + e.getMessage());
-        }
-    }
-
-    /**
-     * Lista todos los productos disponibles en almacén.
-     */
-    public void listarCatalogo() {
-        try {
-            List<ProductoDTO> productos = productoDAO.findAll();
-            vista.mostrarCatalogo(productos);
-        } catch (SQLException e) {
-            vista.mostrarMensajeError("Error al recuperar catálogo (DAO findAll): " + e.getMessage());
-        }
-    }
-
-    /**
-     * Actualiza los precios minorista y mayorista de un producto existente.
-     */
-    public void actualizarPrecios(String codigo, double nuevoMenor, double nuevoMayor) {
-        try {
-            ProductoDTO existente = productoDAO.read(codigo);
-            if (existente == null) {
-                vista.mostrarMensajeError("No existe el producto para actualizar: " + codigo);
-                return;
-            }
-
-            existente.setPrecioMenor(nuevoMenor);
-            existente.setPrecioMayor(nuevoMayor);
-            productoDAO.update(existente);
-
-            vista.mostrarMensajeExito("Precios actualizados en PostgreSQL para " + codigo);
-        } catch (SQLException e) {
-            vista.mostrarMensajeError("Error al actualizar producto en DAO (update): " + e.getMessage());
-        }
-    }
-
-    /**
-     * Elimina un producto por código.
-     */
-    public void eliminarProducto(String codigo) {
-        try {
-            productoDAO.delete(codigo);
-            vista.mostrarMensajeExito("Producto eliminado de la base de datos: " + codigo);
-        } catch (SQLException e) {
-            vista.mostrarMensajeError("Error al eliminar producto en DAO (delete): " + e.getMessage());
-        }
+    private String guardarImagenLocal(String codigoProducto, MultipartFile archivo) throws IOException {
+        Path carpeta = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Files.createDirectories(carpeta);
+        String original = archivo.getOriginalFilename() != null ? archivo.getOriginalFilename() : "img.png";
+        String ext = original.contains(".") ? original.substring(original.lastIndexOf('.')) : ".png";
+        String nombreArchivo = codigoProducto.replaceAll("[^a-zA-Z0-9_-]", "_") + "_" + System.currentTimeMillis() + ext;
+        Files.copy(archivo.getInputStream(), carpeta.resolve(nombreArchivo), StandardCopyOption.REPLACE_EXISTING);
+        return "/uploads/productos/" + nombreArchivo;
     }
 }

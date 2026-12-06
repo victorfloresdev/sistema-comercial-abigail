@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Iniciar Sesión')}"></head>
+<body class="bg-light">
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-sm-9 col-md-6 col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header text-white text-center py-3" style="background-color:#1f4e79;">
+                    <h4 class="mb-0">Comercial Abigail</h4>
+                    <small>Sistema de Inventario y Ventas</small>
+                </div>
+                <div class="card-body p-4">
+                    <div th:if="${errorMsg}" class="alert alert-danger alert-danger-strict" th:text="${errorMsg}"></div>
+                    <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+
+                    <form th:action="@{/login}" method="post">
+                        <div class="mb-3">
+                            <label for="username" class="form-label fw-semibold">Usuario</label>
+                            <input type="text" id="username" name="username" class="form-control" required autofocus>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label fw-semibold">Contraseña</label>
+                            <input type="password" id="password" name="password" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">Ingresar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

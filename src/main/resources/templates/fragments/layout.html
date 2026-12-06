@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' | Comercial Abigail'">Comercial Abigail</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark navbar-abigail shadow-sm no-print">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/menu}">Comercial Abigail</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navAbigail">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navAbigail">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/menu}">Inicio</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMINISTRADOR')">
+                    <a class="nav-link" th:href="@{/proveedores}">Proveedores</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('ADMINISTRADOR','ALMACEN')">
+                    <a class="nav-link" th:href="@{/productos}">Mercadería</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('ADMINISTRADOR','ALMACEN','VENDEDOR')">
+                    <a class="nav-link" th:href="@{/inventario}">Stock</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('ADMINISTRADOR','VENDEDOR')">
+                    <a class="nav-link" th:href="@{/clientes}">Clientes</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('ADMINISTRADOR','VENDEDOR')">
+                    <a class="nav-link" th:href="@{/pos}">Punto de Venta (POS)</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('ADMINISTRADOR','CAJERO')">
+                    <a class="nav-link" th:href="@{/caja}">Caja</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('ADMINISTRADOR','CAJERO')">
+                    <a class="nav-link" th:href="@{/reportes}">Reportes</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMINISTRADOR')">
+                    <a class="nav-link" th:href="@{/usuarios}">Usuarios</a>
+                </li>
+            </ul>
+            <div class="d-flex align-items-center text-white gap-3">
+                <small>
+                    <span sec:authentication="name">usuario</span>
+                    (<span sec:authentication="principal.authorities">rol</span>)
+                </small>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-outline-light btn-sm">Salir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div th:fragment="alerts" class="container mt-3 no-print">
+    <div th:if="${errorMsg}" class="alert alert-danger alert-danger-strict alert-dismissible fade show" role="alert">
+        <strong>Error:</strong> <span th:text="${errorMsg}">Error</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${successMsg}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMsg}">Operación exitosa</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+
+<div th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</div>
+</body>
+</html>

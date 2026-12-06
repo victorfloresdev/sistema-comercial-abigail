@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Punto de Venta POS')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container-fluid py-3 px-4">
+    <div class="row g-3">
+        <!-- Catálogo disponible -->
+        <div class="col-12 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Catálogo y Stock en Tiempo Real</span>
+                    <form th:action="@{/pos}" method="get" class="d-flex gap-1">
+                        <input type="text" name="q" th:value="${criterio}" class="form-control form-control-sm" placeholder="Buscar juguete...">
+                        <button type="submit" class="btn btn-light btn-sm">Buscar</button>
+                    </form>
+                </div>
+                <div class="table-responsive" style="max-height: 460px;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Producto</th>
+                            <th>Stock</th>
+                            <th>P. Menor</th>
+                            <th>P. Mayor (12+)</th>
+                            <th>Agregar</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="inv : ${inventarios}">
+                            <td>
+                                <strong th:text="${inv.nombreProducto}"></strong>
+                                <small class="d-block text-muted" th:text="${inv.codigoProducto}"></small>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="${inv.stockBajo} ? 'bg-danger' : 'bg-success'"
+                                      th:text="${inv.cantidadActual}"></span>
+                            </td>
+                            <td th:text="'S/ ' + ${#numbers.formatDecimal(inv.precioMenor, 1, 2)}"></td>
+                            <td class="text-success fw-semibold" th:text="'S/ ' + ${#numbers.formatDecimal(inv.precioMayor, 1, 2)}"></td>
+                            <td>
+                                <form th:action="@{/pos/agregar}" method="post" class="d-flex gap-1">
+                                    <input type="hidden" name="codigoProducto" th:value="${inv.codigoProducto}">
+                                    <input type="number" name="cantidad" value="1" min="1" class="form-control form-control-sm" style="width:65px;">
+                                    <button type="submit" class="btn btn-primary btn-sm">+</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orden virtual POS + Bajar Pedido -->
+        <div class="col-12 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Orden de Venta Actual (Tarifa Automática por Volumen)</span>
+                    <span class="badge bg-warning text-dark" th:text="${carrito.nombreCliente}">Cliente General</span>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/pos/cliente}" method="post" class="row g-2 mb-3">
+                        <div class="col-9">
+                            <select name="documentoCliente" class="form-select form-select-sm">
+                                <option value="">Cliente General Mostrador</option>
+                                <option th:each="c : ${clientes}" th:value="${c.documentoIdentidad}"
+                                        th:selected="${c.documentoIdentidad == carrito.documentoCliente}"
+                                        th:text="${c.nombresCompletos + ' (' + c.procedencia + ')'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Asociar</button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Cant. (Bajar Pedido)</th>
+                                <th>Tarifa</th>
+                                <th>P. Unit</th>
+                                <th>Subtotal</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${carrito.items}">
+                                <td th:text="${item.nombreProducto}"></td>
+                                <td>
+                                    <form th:action="@{/pos/ajustar}" method="post" class="d-flex gap-1">
+                                        <input type="hidden" name="codigoProducto" th:value="${item.codigoProducto}">
+                                        <input type="number" name="nuevaCantidad" th:value="${item.cantidad}" min="0"
+                                               class="form-control form-control-sm pos-qty-input" style="width:70px;">
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">Ok</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${item.tipoTarifaAplicada == 'MAYORISTA'} ? 'badge-mayorista' : 'badge-minorista'"
+                                          th:text="${item.tipoTarifaAplicada}"></span>
+                                </td>
+                                <td th:text="'S/ ' + ${#numbers.formatDecimal(item.precioAplicado, 1, 2)}"></td>
+                                <td class="fw-bold" th:text="'S/ ' + ${#numbers.formatDecimal(item.subtotal, 1, 2)}"></td>
+                                <td>
+                                    <form th:action="@{/pos/eliminar}" method="post">
+                                        <input type="hidden" name="codigoProducto" th:value="${item.codigoProducto}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">X</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(carrito.items)}">
+                                <td colspan="6" class="text-center text-muted py-3">Agregue productos del catálogo para iniciar la orden.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-2">
+                        <h4 class="mb-0">Total: <span class="text-primary" th:text="'S/ ' + ${#numbers.formatDecimal(carrito.montoTotal, 1, 2)}">S/ 0.00</span></h4>
+                        <form th:action="@{/pos/confirmar}" method="post">
+                            <button type="submit" class="btn btn-success fw-semibold" th:disabled="${#lists.isEmpty(carrito.items)}">
+                                Confirmar Pedido para Caja
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/pos.js}"></script>
+</body>
+</html>

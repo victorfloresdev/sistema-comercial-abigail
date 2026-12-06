@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Control de Stock')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h4 class="mb-0">Control de Stock en Tiempo Real</h4>
+        <form th:action="@{/inventario}" method="get" class="d-flex gap-2">
+            <input type="text" name="q" th:value="${criterio}" class="form-control form-control-sm" placeholder="Buscar código, nombre o categoría">
+            <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+        </form>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th>Stock Actual</th>
+                    <th>Mínimo</th>
+                    <th>Ubicación</th>
+                    <th>Último Responsable / Motivo</th>
+                    <th sec:authorize="hasAnyRole('ADMINISTRADOR','ALMACEN')">Ajuste Auditado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${inventarios}" th:classappend="${i.stockBajo} ? 'table-danger'">
+                    <td class="fw-semibold" th:text="${i.codigoProducto}"></td>
+                    <td th:text="${i.nombreProducto}"></td>
+                    <td>
+                        <span class="badge" th:classappend="${i.stockBajo} ? 'bg-danger' : 'bg-success'"
+                              th:text="${i.cantidadActual} + ' u.'"></span>
+                        <small class="text-danger fw-bold d-block" th:if="${i.stockBajo}">Stock Bajo - Reabastecer</small>
+                    </td>
+                    <td th:text="${i.stockMinimo}"></td>
+                    <td th:text="${i.ubicacionAlmacen}"></td>
+                    <td>
+                        <small class="d-block fw-semibold" th:text="${i.usuarioResponsable}"></small>
+                        <small class="text-muted" th:text="${i.motivoUltimoAjuste}"></small>
+                    </td>
+                    <td sec:authorize="hasAnyRole('ADMINISTRADOR','ALMACEN')">
+                        <form th:action="@{/inventario/ajustar}" method="post" class="d-flex gap-1">
+                            <input type="hidden" name="codigoProducto" th:value="${i.codigoProducto}">
+                            <input type="number" name="nuevaCantidad" th:value="${i.cantidadActual}" min="0" class="form-control form-control-sm" style="width:75px;" required>
+                            <input type="text" name="motivo" placeholder="Motivo" class="form-control form-control-sm" style="width:130px;" required>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Ajustar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

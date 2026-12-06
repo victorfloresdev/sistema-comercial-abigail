@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Menú Principal')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="row mb-3">
+        <div class="col">
+            <h3 class="mb-1">Bienvenido(a), <span th:text="${usuario.nombreCompleto}">Usuario</span></h3>
+            <p class="text-muted mb-0">Perfil activo: <span class="badge bg-primary" th:text="${usuario.rol}">ROL</span></p>
+        </div>
+    </div>
+
+    <!-- Alertas visuales automáticas de stock mínimo (RF08) -->
+    <div class="card border-danger mb-4 shadow-sm" th:if="${!#lists.isEmpty(alertasStock)}">
+        <div class="card-header bg-danger text-white fw-bold">
+            Alertas de Stock Bajo (Stock <= 30 unidades) — Programar reabastecimiento
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Stock Actual</th>
+                        <th>Stock Mínimo</th>
+                        <th>Ubicación</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${alertasStock}">
+                        <td th:text="${a.codigoProducto}"></td>
+                        <td th:text="${a.nombreProducto}"></td>
+                        <td><span class="badge bg-danger" th:text="${a.cantidadActual} + ' u.'"></span></td>
+                        <td th:text="${a.stockMinimo}"></td>
+                        <td th:text="${a.ubicacionAlmacen}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-md-6 col-lg-4" sec:authorize="hasAnyRole('ADMINISTRADOR','VENDEDOR')">
+            <div class="card card-kpi shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Punto de Venta (POS)</h5>
+                    <p class="card-text text-muted small">Armar pedidos con tarifa automática minorista/mayorista y ajuste rápido «bajar pedido».</p>
+                    <a th:href="@{/pos}" class="btn btn-primary btn-sm">Ir al POS</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4" sec:authorize="hasAnyRole('ADMINISTRADOR','CAJERO')">
+            <div class="card card-kpi-alert shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Caja y Comprobantes</h5>
+                    <p class="card-text text-muted small">
+                        Pedidos pendientes de cobro: <strong th:text="${pendientesCobro}">0</strong>. Cobro Efectivo/Yape y ticket 80 mm.
+                    </p>
+                    <a th:href="@{/caja}" class="btn btn-danger btn-sm">Abrir Caja</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4" sec:authorize="hasAnyRole('ADMINISTRADOR','ALMACEN','VENDEDOR')">
+            <div class="card card-kpi shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Control de Stock</h5>
+                    <p class="card-text text-muted small">Consulta en tiempo real de existencias y ajustes auditados de almacén.</p>
+                    <a th:href="@{/inventario}" class="btn btn-outline-primary btn-sm">Ver Inventario</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4" sec:authorize="hasAnyRole('ADMINISTRADOR','ALMACEN')">
+            <div class="card card-kpi shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Registrar Mercadería</h5>
+                    <p class="card-text text-muted small">Catálogo de juguetes con precios por volumen y fotografía referencial.</p>
+                    <a th:href="@{/productos}" class="btn btn-outline-primary btn-sm">Gestionar Catálogo</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4" sec:authorize="hasAnyRole('ADMINISTRADOR','VENDEDOR')">
+            <div class="card card-kpi shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Clientes Mayoristas</h5>
+                    <p class="card-text text-muted small">Directorio de compradores frecuentes de provincia e historial de compras.</p>
+                    <a th:href="@{/clientes}" class="btn btn-outline-primary btn-sm">Ver Clientes</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4" sec:authorize="hasAnyRole('ADMINISTRADOR','CAJERO')">
+            <div class="card card-kpi shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Reportes y Cierre de Caja</h5>
+                    <p class="card-text text-muted small">Cierre diario por Efectivo/Yape y ranking de productos más vendidos.</p>
+                    <a th:href="@{/reportes}" class="btn btn-outline-primary btn-sm">Ver Reportes</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

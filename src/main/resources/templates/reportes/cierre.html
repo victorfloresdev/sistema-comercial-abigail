@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Reportes y Cierre de Caja')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
+        <h4 class="mb-0">Reportes de Cierre de Caja y Alta Rotación</h4>
+        <div class="d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">Imprimir</button>
+            <a sec:authorize="hasRole('ADMINISTRADOR')"
+               th:href="@{'/reportes/exportar?inicio=' + ${fechaInicio} + '&fin=' + ${fechaFin}}"
+               class="btn btn-success btn-sm">Exportar CSV</a>
+        </div>
+    </div>
+
+    <form th:action="@{/reportes}" method="get" class="row g-2 align-items-end mb-4 no-print">
+        <div class="col-6 col-md-3">
+            <label class="form-label small">Fecha Inicio</label>
+            <input type="date" name="inicio" th:value="${fechaInicio}" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small">Fecha Fin</label>
+            <input type="date" name="fin" th:value="${fechaFin}" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-12 col-md-3">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Consultar Periodo</button>
+        </div>
+    </form>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card card-kpi shadow-sm p-3">
+                <small class="text-muted">Ventas Pagadas</small>
+                <h4 class="mb-0" th:text="${cierre.cantidadVentas}">0</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card card-kpi shadow-sm p-3">
+                <small class="text-muted">Ingresos Efectivo</small>
+                <h4 class="mb-0 text-success" th:text="'S/ ' + ${#numbers.formatDecimal(cierre.ingresosEfectivo, 1, 2)}">S/ 0.00</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card card-kpi shadow-sm p-3">
+                <small class="text-muted">Ingresos Yape</small>
+                <h4 class="mb-0 text-info" th:text="'S/ ' + ${#numbers.formatDecimal(cierre.ingresosYape, 1, 2)}">S/ 0.00</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card card-kpi-alert shadow-sm p-3">
+                <small class="text-muted">Total General</small>
+                <h4 class="mb-0 text-primary" th:text="'S/ ' + ${#numbers.formatDecimal(cierre.totalGeneral, 1, 2)}">S/ 0.00</h4>
+            </div>
+        </div>
+    </div>
+
+    <form sec:authorize="hasRole('ADMINISTRADOR')" th:action="@{/reportes/cierre}" method="post" class="mb-4 no-print">
+        <input type="hidden" name="fechaInicio" th:value="${fechaInicio}">
+        <input type="hidden" name="fechaFin" th:value="${fechaFin}">
+        <button type="submit" class="btn btn-danger btn-sm">Registrar Cierre Oficial del Periodo</button>
+    </form>
+
+    <div class="card shadow-sm mb-4" sec:authorize="hasRole('ADMINISTRADOR')">
+        <div class="card-header fw-semibold">Ranking de Productos de Alta Rotación</div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Unidades Vendidas</th>
+                    <th>Total Recaudado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${ranking}">
+                    <td th:text="${r.codigoProducto}"></td>
+                    <td th:text="${r.nombreProducto}"></td>
+                    <td th:text="${r.categoria}"></td>
+                    <td class="fw-bold" th:text="${r.unidadesVendidas}"></td>
+                    <td th:text="'S/ ' + ${#numbers.formatDecimal(r.totalRecaudado, 1, 2)}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(ranking)}">
+                    <td colspan="5" class="text-center text-muted py-3">No existen transacciones registradas en el periodo seleccionado.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

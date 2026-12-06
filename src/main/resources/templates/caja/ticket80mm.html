@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ticket 80mm')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="text-center mb-3 no-print">
+        <button onclick="window.print()" class="btn btn-primary btn-sm">Imprimir Ticket 80 mm</button>
+        <a th:href="@{/caja}" class="btn btn-secondary btn-sm">Volver a Caja</a>
+    </div>
+
+    <div class="ticket-80mm">
+        <div class="text-center border-bottom pb-2 mb-2">
+            <strong>COMERCIAL ABIGAIL</strong><br>
+            RUC: 10026244892 — Piura<br>
+            <span th:text="${comprobante.tipoDocumento} + ' ' + ${comprobante.numeroComprobante}"></span><br>
+            Fecha: <span th:text="${#temporals.format(comprobante.fechaEmision, 'dd/MM/yyyy HH:mm')}"></span>
+        </div>
+
+        <div class="mb-2">
+            Cliente: <span th:text="${venta.cliente != null ? venta.cliente.nombresCompletos : 'Cliente General'}"></span><br>
+            Pago: <strong th:text="${venta.metodoPago}"></strong>
+        </div>
+
+        <table class="w-100 border-top border-bottom py-1 mb-2" style="font-size:11px;">
+            <thead>
+            <tr>
+                <th align="left">Cant. Descripción</th>
+                <th align="right">Subt.</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${venta.detalles}">
+                <td>
+                    <span th:text="${d.cantidadVendida} + ' x ' + ${d.producto.nombre}"></span>
+                    <small class="d-block" th:text="'(' + ${d.tipoTarifaAplicada} + ' S/' + ${#numbers.formatDecimal(d.precioAplicado,1,2)} + ')'"></small>
+                </td>
+                <td align="right" th:text="'S/' + ${#numbers.formatDecimal(d.subtotal, 1, 2)}"></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="d-flex justify-content-between fw-bold">
+            <span>TOTAL PAGADO:</span>
+            <span th:text="'S/ ' + ${#numbers.formatDecimal(comprobante.montoPagado, 1, 2)}"></span>
+        </div>
+        <div class="text-center mt-3">
+            ¡Gracias por su compra!
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

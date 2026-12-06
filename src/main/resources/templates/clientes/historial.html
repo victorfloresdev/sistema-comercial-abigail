@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Historial de Cliente')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-0" th:text="${cliente.nombresCompletos}">Cliente</h4>
+            <small class="text-muted">Documento: <span th:text="${cliente.documentoIdentidad}"></span> | Procedencia: <span th:text="${cliente.procedencia}"></span></small>
+        </div>
+        <a th:href="@{/clientes}" class="btn btn-secondary btn-sm">Volver</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Pedido #</th>
+                    <th>Fecha y Hora</th>
+                    <th>Tipo Venta</th>
+                    <th>Método Pago</th>
+                    <th>Estado</th>
+                    <th>Total</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${historial}">
+                    <td th:text="${v.codigoVenta}"></td>
+                    <td th:text="${#temporals.format(v.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="${v.tipoVenta}"></td>
+                    <td th:text="${v.metodoPago}"></td>
+                    <td th:text="${v.estadoVenta}"></td>
+                    <td class="fw-bold" th:text="'S/ ' + ${#numbers.formatDecimal(v.montoTotal, 1, 2)}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(historial)}">
+                    <td colspan="6" class="text-center text-muted py-3">Sin compras registradas aún.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

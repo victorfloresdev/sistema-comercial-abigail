@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Proveedores')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-12 col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white fw-semibold">Registrar Proveedor</div>
+                <div class="card-body">
+                    <form th:action="@{/proveedores/guardar}" th:object="${nuevoProveedor}" method="post">
+                        <div class="mb-2">
+                            <label class="form-label">RUC (11 dígitos)</label>
+                            <input type="text" th:field="*{rucProveedor}" maxlength="11" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Razón Social</label>
+                            <input type="text" th:field="*{razonSocial}" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" th:field="*{telefono}" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Procedencia</label>
+                            <input type="text" th:field="*{procedencia}" placeholder="Ej. Lima - Mesa Redonda" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Guardar Proveedor</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold">Directorio de Proveedores e Importadores</div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>RUC</th>
+                            <th>Razón Social</th>
+                            <th>Teléfono</th>
+                            <th>Procedencia</th>
+                            <th>Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="p : ${proveedores}">
+                            <td th:text="${p.rucProveedor}"></td>
+                            <td th:text="${p.razonSocial}"></td>
+                            <td th:text="${p.telefono}"></td>
+                            <td th:text="${p.procedencia}"></td>
+                            <td>
+                                <span class="badge" th:classappend="${p.estado} ? 'bg-success' : 'bg-secondary'"
+                                      th:text="${p.estado} ? 'Activo' : 'Inactivo'"></span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

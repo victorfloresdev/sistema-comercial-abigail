@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Caja y Comprobantes')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <h4 class="mb-3">Bandeja de Pedidos Pendientes de Cobro</h4>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Pedido #</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Tipo</th>
+                    <th>Total a Cobrar</th>
+                    <th>Registrar Pago y Emitir Ticket 80 mm</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${pedidosPendientes}">
+                    <td class="fw-bold" th:text="'#' + ${v.codigoVenta}"></td>
+                    <td th:text="${#temporals.format(v.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="${v.cliente != null ? v.cliente.nombresCompletos : 'Cliente General Mostrador'}"></td>
+                    <td th:text="${v.tipoVenta}"></td>
+                    <td class="fw-bold text-primary" th:text="'S/ ' + ${#numbers.formatDecimal(v.montoTotal, 1, 2)}"></td>
+                    <td>
+                        <form th:action="@{/caja/cobrar}" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                            <input type="hidden" name="codigoVenta" th:value="${v.codigoVenta}">
+                            <select name="metodoPago" class="form-select form-select-sm" style="width:120px;">
+                                <option value="EFECTIVO">EFECTIVO</option>
+                                <option value="YAPE">YAPE</option>
+                            </select>
+                            <select name="tipoDocumento" class="form-select form-select-sm" style="width:130px;">
+                                <option value="NOTA_VENTA">NOTA DE VENTA</option>
+                                <option value="BOLETA">BOLETA</option>
+                            </select>
+                            <input type="number" step="0.01" name="montoRecibido" th:value="${v.montoTotal}"
+                                   class="form-control form-control-sm" style="width:105px;" placeholder="Monto">
+                            <button type="submit" class="btn btn-success btn-sm">Confirmar Cobro</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(pedidosPendientes)}">
+                    <td colspan="6" class="text-center text-muted py-4">No existen pedidos pendientes de cobro.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
