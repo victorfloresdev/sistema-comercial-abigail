@@ -2,152 +2,109 @@ package com.comercialabigail.dao;
 
 import com.comercialabigail.dto.ProductoDTO;
 import com.comercialabigail.interfaces.ProductoDAO;
-import com.comercialabigail.util.ConexionBD;
+import com.comercialabigail.modelo.Producto;
+import com.comercialabigail.modelo.Proveedor;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Implementación concreta del patrón DAO para la entidad Producto.
- * Encapsula todas las sentencias SQL y la interacción directa con la base de datos PostgreSQL,
- * asegurando que la capa de control o de servicios nunca ejecute código SQL.
+ * Implementación concreta del patrón DAO para la entidad Producto sobre Hibernate/JPA.
+ * Encapsula las consultas y persistencia sin exponer el acceso a datos a controladores ni vistas.
  */
+@Repository
+@Transactional
 public class ProductoDAOImpl implements ProductoDAO {
 
-    @Override
-    public void create(ProductoDTO p) throws SQLException {
-        String sql = "INSERT INTO producto (codigo_producto, ruc_proveedor, nombre, categoria, "
-                   + "costo_base, precio_menor, precio_mayor, imagen_url) "
-                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-
-        try (Connection cn = ConexionBD.obtenerConexion();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-
-            ps.setString(1, p.getCodigoProducto());
-            ps.setString(2, p.getRucProveedor());
-            ps.setString(3, p.getNombre());
-            ps.setString(4, p.getCategoria());
-            ps.setDouble(5, p.getCostoBase());
-            ps.setDouble(6, p.getPrecioMenor());
-            ps.setDouble(7, p.getPrecioMayor());
-            ps.setString(8, p.getImagenUrl());
-
-            ps.executeUpdate();
-        }
-    }
+    @PersistenceContext
+    private EntityManager em;
 
     @Override
-    public ProductoDTO read(String codigo) throws SQLException {
-        String sql = "SELECT codigo_producto, ruc_proveedor, nombre, categoria, "
-                   + "costo_base, precio_menor, precio_mayor, imagen_url "
-                   + "FROM producto WHERE codigo_producto = ?";
-
-        try (Connection cn = ConexionBD.obtenerConexion();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-
-            ps.setString(1, codigo);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapearResultSet(rs);
-                }
-            }
-        }
-        return null;
-    }
-
-    @Override
-    public void update(ProductoDTO p) throws SQLException {
-        String sql = "UPDATE producto SET ruc_proveedor = ?, nombre = ?, categoria = ?, "
-                   + "costo_base = ?, precio_menor = ?, precio_mayor = ?, imagen_url = ? "
-                   + "WHERE codigo_producto = ?";
-
-        try (Connection cn = ConexionBD.obtenerConexion();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-
-            ps.setString(1, p.getRucProveedor());
-            ps.setString(2, p.getNombre());
-            ps.setString(3, p.getCategoria());
-            ps.setDouble(4, p.getCostoBase());
-            ps.setDouble(5, p.getPrecioMenor());
-            ps.setDouble(6, p.getPrecioMayor());
-            ps.setString(7, p.getImagenUrl());
-            ps.setString(8, p.getCodigoProducto());
-
-            ps.executeUpdate();
-        }
-    }
-
-    @Override
-    public void delete(String codigo) throws SQLException {
-        String sql = "DELETE FROM producto WHERE codigo_producto = ?";
-
-        try (Connection cn = ConexionBD.obtenerConexion();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-
-            ps.setString(1, codigo);
-            ps.executeUpdate();
-        }
-    }
-
-    @Override
-    public List<ProductoDTO> findAll() throws SQLException {
-        String sql = "SELECT codigo_producto, ruc_proveedor, nombre, categoria, "
-                   + "costo_base, precio_menor, precio_mayor, imagen_url "
-                   + "FROM producto ORDER BY codigo_producto ASC";
-
-        List<ProductoDTO> lista = new ArrayList<>();
-
-        try (Connection cn = ConexionBD.obtenerConexion();
-             PreparedStatement ps = cn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                lista.add(mapearResultSet(rs));
-            }
-        }
-        return lista;
-    }
-
-    @Override
-    public List<ProductoDTO> buscarPorCategoria(String categoria) throws SQLException {
-        String sql = "SELECT codigo_producto, ruc_proveedor, nombre, categoria, "
-                   + "costo_base, precio_menor, precio_mayor, imagen_url "
-                   + "FROM producto WHERE LOWER(categoria) = LOWER(?) ORDER BY nombre ASC";
-
-        List<ProductoDTO> lista = new ArrayList<>();
-
-        try (Connection cn = ConexionBD.obtenerConexion();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-
-            ps.setString(1, categoria);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(mapearResultSet(rs));
-                }
-            }
-        }
-        return lista;
-    }
-
-    /**
-     * Mapea un registro de ResultSet a una instancia de ProductoDTO.
-     */
-    private ProductoDTO mapearResultSet(ResultSet rs) throws SQLException {
-        return new ProductoDTO(
-                rs.getString("codigo_producto"),
-                rs.getString("ruc_proveedor"),
-                rs.getString("nombre"),
-                rs.getString("categoria"),
-                rs.getDouble("costo_base"),
-                rs.getDouble("precio_menor"),
-                rs.getDouble("precio_mayor"),
-                rs.getString("imagen_url")
+    public void create(ProductoDTO dto) {
+        Proveedor proveedor = em.getReference(Proveedor.class, dto.getRucProveedor());
+        Producto producto = new Producto(
+                dto.getCodigoProducto(),
+                proveedor,
+                dto.getNombre(),
+                dto.getCategoria(),
+                BigDecimal.valueOf(dto.getCostoBase()),
+                BigDecimal.valueOf(dto.getPrecioMenor()),
+                BigDecimal.valueOf(dto.getPrecioMayor()),
+                dto.getImagenUrl()
         );
+        em.persist(producto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductoDTO read(String codigo) {
+        Producto p = em.find(Producto.class, codigo);
+        return p != null ? p.toDTO() : null;
+    }
+
+    @Override
+    public void update(ProductoDTO dto) {
+        Producto p = em.find(Producto.class, dto.getCodigoProducto());
+        if (p != null) {
+            Proveedor proveedor = em.getReference(Proveedor.class, dto.getRucProveedor());
+            p.setProveedor(proveedor);
+            p.setNombre(dto.getNombre());
+            p.setCategoria(dto.getCategoria());
+            p.setCostoBase(BigDecimal.valueOf(dto.getCostoBase()));
+            p.setPrecioMenor(BigDecimal.valueOf(dto.getPrecioMenor()));
+            p.setPrecioMayor(BigDecimal.valueOf(dto.getPrecioMayor()));
+            p.setImagenUrl(dto.getImagenUrl());
+            em.merge(p);
+        }
+    }
+
+    @Override
+    public void delete(String codigo) {
+        Producto p = em.find(Producto.class, codigo);
+        if (p != null) {
+            em.remove(p);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductoDTO> findAll() {
+        return em.createQuery("SELECT p FROM Producto p ORDER BY p.codigoProducto ASC", Producto.class)
+                .getResultList()
+                .stream()
+                .map(Producto::toDTO)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductoDTO> buscarPorCategoria(String categoria) {
+        return em.createQuery(
+                        "SELECT p FROM Producto p WHERE LOWER(p.categoria) = LOWER(:cat) ORDER BY p.nombre ASC",
+                        Producto.class)
+                .setParameter("cat", categoria)
+                .getResultList()
+                .stream()
+                .map(Producto::toDTO)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductoDTO> buscarPorNombreOCodigo(String criterio) {
+        String patron = "%" + (criterio == null ? "" : criterio.trim().toLowerCase()) + "%";
+        return em.createQuery(
+                        "SELECT p FROM Producto p WHERE LOWER(p.codigoProducto) LIKE :patron "
+                                + "OR LOWER(p.nombre) LIKE :patron ORDER BY p.nombre ASC",
+                        Producto.class)
+                .setParameter("patron", patron)
+                .getResultList()
+                .stream()
+                .map(Producto::toDTO)
+                .toList();
     }
 }
